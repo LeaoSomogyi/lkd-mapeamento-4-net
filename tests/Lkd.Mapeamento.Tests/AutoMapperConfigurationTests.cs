@@ -1,5 +1,6 @@
 using AutoMapper;
 using Lkd.Mapeamento.Api.Catalog;
+using Lkd.Mapeamento.Api.Configuration;
 using Lkd.Mapeamento.Api.Mapping;
 using Lkd.Mapeamento.Tests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -9,8 +10,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Lkd.Mapeamento.Tests;
 
 /// <summary>
-/// Peça 5 no AutoMapper: a validação da configuração NÃO acontece sozinha. O MapStruct quebra o build; aqui, ou você
-/// chama <c>AssertConfigurationIsValid()</c> (o jeito que a documentação do AutoMapper recomenda: num teste), ou
+/// Peça 5 no AutoMapper (modo de comparação): a validação da configuração NÃO acontece sozinha. O MapStruct e o
+/// Mapperly (padrão deste repo, RMG012 como erro) quebram o build; no AutoMapper, ou você chama
+/// <c>AssertConfigurationIsValid()</c> (o jeito que a documentação do AutoMapper recomenda: num teste), ou
 /// descobre em produção. Este repo chama em dois lugares: aqui e no startup (<c>App:ValidateMappings</c>).
 /// </summary>
 public sealed class AutoMapperConfigurationTests
@@ -69,7 +71,8 @@ public sealed class AutoMapperConfigurationTests
 
 /// <summary>
 /// Pegadinha de RAM (peça 6): a configuração do AutoMapper (planos compilados) precisa ser criada UMA vez.
-/// O <c>IMapper</c> é transient (invólucro leve), o <c>IConfigurationProvider</c> é singleton.
+/// O <c>IMapper</c> é transient (invólucro leve), o <c>IConfigurationProvider</c> é singleton. Vale com o padrão
+/// (Mapperly) também: o AutoMapper fica registrado sempre.
 /// </summary>
 public sealed class AutoMapperRegistrationTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
@@ -89,9 +92,13 @@ public sealed class AutoMapperRegistrationTests(ApiFactory factory) : IClassFixt
     }
 
     [Fact]
-    public void AutoMapper_is_the_default_mapper()
+    public void Mapperly_is_the_default_mapper_and_AutoMapper_stays_registered()
     {
-        Assert.Equal("automapper", factory.Services.GetRequiredService<IProductMapping>().Name);
+        // Revisão 3: o padrão é o Mapperly (AppOptions e appsettings.json; a ApiFactory padrão usa o mesmo valor).
+        // O AutoMapper continua no container (alimenta o modo "automapper" e o AssertConfigurationIsValid do startup).
+        Assert.Equal("mapperly", new AppOptions().Mapper);
+        Assert.Equal("mapperly", factory.Services.GetRequiredService<IProductMapping>().Name);
+        Assert.NotNull(factory.Services.GetService<IConfigurationProvider>());
     }
 }
 

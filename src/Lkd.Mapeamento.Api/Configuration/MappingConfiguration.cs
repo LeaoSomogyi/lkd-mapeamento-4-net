@@ -5,8 +5,9 @@ using Lkd.Mapeamento.Api.Mapping.Mapperly;
 namespace Lkd.Mapeamento.Api.Configuration;
 
 /// <summary>
-/// Registra o AutoMapper (SEMPRE: o startup valida a configuração e os testes usam) e escolhe a implementação de
-/// <see cref="IProductMapping"/> por <c>App:Mapper</c>: <c>automapper</c> (padrão) ou <c>mapperly</c> (baseline).
+/// Registra o AutoMapper (SEMPRE: o modo automapper e os testes usam; no modo mapperly ninguém o resolve, então a configuração nem é montada) e escolhe a implementação de
+/// <see cref="IProductMapping"/> por <c>App:Mapper</c>: <c>mapperly</c> (padrão, código gerado na compilação) ou
+/// <c>automapper</c> (comparação: convenção + expressões compiladas em runtime).
 /// </summary>
 public static class MappingConfiguration
 {
@@ -28,18 +29,18 @@ public static class MappingConfiguration
             cfg.AddProfile<CatalogProfile>();
         });
 
-        var mapper = (configuration[MapperKey] ?? AutoMapperProductMapping.MapperName).Trim().ToLowerInvariant();
+        var mapper = (configuration[MapperKey] ?? MapperlyProductMapping.MapperName).Trim().ToLowerInvariant();
         switch (mapper)
         {
-            case AutoMapperProductMapping.MapperName:
-                services.AddSingleton<IProductMapping, AutoMapperProductMapping>();
-                break;
             case MapperlyProductMapping.MapperName:
                 services.AddSingleton<IProductMapping, MapperlyProductMapping>();
                 break;
+            case AutoMapperProductMapping.MapperName:
+                services.AddSingleton<IProductMapping, AutoMapperProductMapping>();
+                break;
             default:
                 throw new InvalidOperationException(
-                    $"App:Mapper inválido: '{configuration[MapperKey]}'. Use 'automapper' (padrão) ou 'mapperly'.");
+                    $"App:Mapper inválido: '{configuration[MapperKey]}'. Use 'mapperly' (padrão) ou 'automapper'.");
         }
 
         return services;

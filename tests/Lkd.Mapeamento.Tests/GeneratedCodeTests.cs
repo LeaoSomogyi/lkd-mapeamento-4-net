@@ -6,7 +6,7 @@ using Lkd.Mapeamento.Api.Mapping.Mapperly;
 namespace Lkd.Mapeamento.Tests;
 
 /// <summary>
-/// Peça 5, lado Mapperly (baseline) — o mapper é CÓDIGO COMUM gerado em tempo de compilação: métodos estáticos marcados com
+/// Peça 5, lado Mapperly (o padrão) — o mapper é CÓDIGO COMUM gerado em tempo de compilação: métodos estáticos marcados com
 /// <c>[GeneratedCode("Riok.Mapperly", ...)]</c>, sem reflection, sem <c>System.Reflection.Emit</c>, sem expressões
 /// compiladas em runtime. Para LER o código: <c>EmitCompilerGeneratedFiles=true</c> no .csproj da API grava os
 /// <c>.g.cs</c> em <c>src/Lkd.Mapeamento.Api/obj/&lt;Configuration&gt;/net10.0/generated/Riok.Mapperly/Riok.Mapperly.MapperGenerator/</c>.

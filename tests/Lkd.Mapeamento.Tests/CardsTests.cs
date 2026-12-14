@@ -84,9 +84,9 @@ public abstract class CardsHttpTests<TFactory>(TFactory factory) : IClassFixture
     }
 }
 
-public sealed class AutoMapperCardsTests(ApiFactory factory) : CardsHttpTests<ApiFactory>(factory);
+public sealed class MapperlyCardsTests(ApiFactory factory) : CardsHttpTests<ApiFactory>(factory);
 
-public sealed class MapperlyCardsTests(MapperlyApiFactory factory) : CardsHttpTests<MapperlyApiFactory>(factory);
+public sealed class AutoMapperCardsTests(AutoMapperApiFactory factory) : CardsHttpTests<AutoMapperApiFactory>(factory);
 
 /// <summary>Peça 3 sem HTTP: a MQL que o driver monta a partir de cada mapper, e a mesma projeção em memória.</summary>
 public sealed class CardsProjectionTests

@@ -1,7 +1,7 @@
 namespace Lkd.Mapeamento.Api.Mapping.Mapperly;
 
 /// <summary>
-/// Peça 2, SÓ no baseline Mapperly — conversão "objeto → tipo escolhido em RUNTIME". É o que o <c>ConversionService</c>
+/// Peça 2, no modo Mapperly (o padrão) — conversão "objeto → tipo escolhido em RUNTIME". É o que o <c>ConversionService</c>
 /// do Spring e o <c>IMapper.Map(obj, tipoOrigem, tipoDestino)</c> do AutoMapper oferecem prontos. O ASP.NET Core em si
 /// não tem, e o Mapperly gera métodos tipados: aqui fica à mão.
 /// </summary>

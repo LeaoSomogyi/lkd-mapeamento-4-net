@@ -7,7 +7,7 @@ namespace Lkd.Mapeamento.Api.Services;
 
 /// <summary>
 /// Regras do catálogo. <b>Scoped</b> (convenção da série para services no .NET).
-/// Todo mapeamento entidade ⇄ DTO passa por <see cref="IProductMapping"/> (AutoMapper por padrão; Mapperly no baseline):
+/// Todo mapeamento entidade ⇄ DTO passa por <see cref="IProductMapping"/> (Mapperly por padrão; AutoMapper na comparação):
 /// não sobrou nenhuma atribuição campo a campo escrita à mão.
 /// </summary>
 public sealed class ProductService(IProductRepository repository, IProductMapping mapping, TimeProvider timeProvider) : IProductService

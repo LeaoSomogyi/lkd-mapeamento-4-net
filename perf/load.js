@@ -5,7 +5,7 @@
 //   BASE_URL    URL do app            (default http://localhost:8080)
 //   API_KEY     chave para setup/PATCH (default lkd-demo-key)
 //   STACK       nome do arquivo final (default: o "stack" devolvido por /health;
-//               no .NET com App__Mapper=mapperly, use STACK=aspnetcore-10-mapperly)
+//               no .NET com App__Mapper=automapper, use STACK=aspnetcore-10-automapper)
 //   RESULTS_DIR pasta do summary JSON (default perf/results)
 //
 // Objetivo: medir o CUSTO DO MAPEAMENTO (entidade -> DTO, shape escolhido em

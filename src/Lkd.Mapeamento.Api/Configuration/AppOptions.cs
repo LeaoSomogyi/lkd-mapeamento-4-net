@@ -10,10 +10,16 @@ public sealed class AppOptions
 
     public string ApiKey { get; set; } = "lkd-demo-key";
 
-    /// <summary><c>automapper</c> (padrão) ou <c>mapperly</c> (baseline de memória). Lido no registro (<c>AddLkdMapping</c>).</summary>
-    public string Mapper { get; set; } = "automapper";
+    /// <summary>
+    /// <c>mapperly</c> (padrão: código gerado na compilação, o par do MapStruct) ou <c>automapper</c> (comparação).
+    /// Lido no registro (<c>AddLkdMapping</c>).
+    /// </summary>
+    public string Mapper { get; set; } = "mapperly";
 
-    /// <summary>Chama <c>AssertConfigurationIsValid()</c> do AutoMapper no startup (peça 5). Padrão: <c>true</c>.</summary>
+    /// <summary>
+    /// Chama <c>AssertConfigurationIsValid()</c> do AutoMapper no startup (peça 5). Padrão: <c>true</c>. Vale nos dois
+    /// modos: o AutoMapper fica registrado sempre (o Mapperly já valida no build, com o RMG012 como erro).
+    /// </summary>
     public bool ValidateMappings { get; set; } = true;
 }
 

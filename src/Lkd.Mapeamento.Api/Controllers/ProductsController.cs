@@ -64,7 +64,7 @@ public sealed class ProductsController(IProductService productService, IProductM
     /// Produto por id. Sem <c>shape</c>: o <see cref="ProductResponse"/> pelo caminho tipado de sempre. Com
     /// <c>shape</c>: o tipo de destino é escolhido em RUNTIME: <c>IMapper.Map(product, typeof(Product), shapeType)</c> no
     /// AutoMapper (pronto, como o <c>conversionService.convert(product, SHAPES.get(shape))</c> do Spring) ou o
-    /// <c>MapperRegistry</c> à mão no baseline Mapperly.
+    /// <c>MapperRegistry</c> à mão no modo Mapperly (o padrão).
     /// </summary>
     /// <remarks>
     /// O shape é validado ANTES de buscar o produto: <c>?shape=xml</c> de um id inexistente é 400, não 404.

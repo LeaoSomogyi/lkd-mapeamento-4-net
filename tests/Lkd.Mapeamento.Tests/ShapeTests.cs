@@ -138,9 +138,9 @@ public abstract class ShapeHttpTests<TFactory>(TFactory factory) : IClassFixture
     }
 }
 
-public sealed class AutoMapperShapeTests(ApiFactory factory) : ShapeHttpTests<ApiFactory>(factory);
+public sealed class MapperlyShapeTests(ApiFactory factory) : ShapeHttpTests<ApiFactory>(factory);
 
-public sealed class MapperlyShapeTests(MapperlyApiFactory factory) : ShapeHttpTests<MapperlyApiFactory>(factory);
+public sealed class AutoMapperShapeTests(AutoMapperApiFactory factory) : ShapeHttpTests<AutoMapperApiFactory>(factory);
 
 /// <summary>Peça 2 sem HTTP: o mesmo "tipo escolhido em runtime" nas duas implementações.</summary>
 public sealed class ShapeMappingTests

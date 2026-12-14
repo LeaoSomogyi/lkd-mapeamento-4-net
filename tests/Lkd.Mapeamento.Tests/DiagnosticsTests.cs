@@ -79,9 +79,9 @@ public abstract class DiagnosticsHttpTests<TFactory>(TFactory factory) : IClassF
     }
 }
 
-public sealed class AutoMapperDiagnosticsTests(ApiFactory factory) : DiagnosticsHttpTests<ApiFactory>(factory);
+public sealed class MapperlyDiagnosticsTests(ApiFactory factory) : DiagnosticsHttpTests<ApiFactory>(factory);
 
-public sealed class MapperlyDiagnosticsTests(MapperlyApiFactory factory) : DiagnosticsHttpTests<MapperlyApiFactory>(factory);
+public sealed class AutoMapperDiagnosticsTests(AutoMapperApiFactory factory) : DiagnosticsHttpTests<AutoMapperApiFactory>(factory);
 
 /// <summary>A leitura do <c>/proc/self/status</c>, sem HTTP.</summary>
 public sealed class MemoryDiagnosticsTests

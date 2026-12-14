@@ -28,7 +28,7 @@
     <PackageReference Include="Riok.Mapperly" ExcludeAssets="runtime" PrivateAssets="all" />
 
     <!--
-      AutoMapper (Revisão 2, o mapper principal): ao contrário do Mapperly, ele É uma dependência de runtime
+      AutoMapper (comparação, App:Mapper=automapper; registrado sempre): ao contrário do Mapperly, ele É uma dependência de runtime
       (a configuração e os planos compilados vivem no processo). Os testes o recebem transitivamente.
     -->
     <PackageReference Include="AutoMapper" />

@@ -8,15 +8,16 @@ namespace Lkd.Mapeamento.Api.Mapping;
 /// A interface DA APLICAÇÃO para mapeamento: services, controllers e repository só conhecem isto.
 /// Duas implementações, escolhidas por <c>App:Mapper</c> (env <c>App__Mapper</c>):
 /// <list type="bullet">
-///   <item><c>automapper</c> (padrão) — <see cref="AutoMapper.AutoMapperProductMapping"/>: convenção + expressões
-///   compiladas em RUNTIME (o mapper que o público .NET conhece).</item>
-///   <item><c>mapperly</c> (baseline) — <see cref="Mapperly.MapperlyProductMapping"/>: código gerado em COMPILE-TIME
-///   (a versão 1 deste post). Serve para medir, no MESMO app, quanto o AutoMapper custa em RAM (peça 6).</item>
+///   <item><c>mapperly</c> (padrão) — <see cref="Mapperly.MapperlyProductMapping"/>: código gerado em COMPILE-TIME
+///   pelo source generator do Roslyn (o par do MapStruct no Java).</item>
+///   <item><c>automapper</c> (comparação) — <see cref="AutoMapper.AutoMapperProductMapping"/>: convenção + expressões
+///   compiladas em RUNTIME (o mapper mais usado no .NET). Serve para comparar, no MESMO app, o custo em RAM e em bytes
+///   por mapeamento (peça 6) e o momento em que o erro aparece (peça 5).</item>
 /// </list>
 /// </summary>
 public interface IProductMapping
 {
-    /// <summary><c>"automapper"</c> ou <c>"mapperly"</c> (sai no <c>/health</c> e no <c>/api/diagnostics/*</c>).</summary>
+    /// <summary><c>"mapperly"</c> ou <c>"automapper"</c> (sai no <c>/health</c> e no <c>/api/diagnostics/*</c>).</summary>
     string Name { get; }
 
     ProductResponse ToResponse(Product product);

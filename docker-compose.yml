@@ -31,9 +31,9 @@ services:
       ConnectionStrings__MongoDb: mongodb://mongo:27017/lkd
       Mongo__Database: lkd
       App__ApiKey: ${API_KEY:-lkd-demo-key}
-      # Peça 6: "automapper" (padrão) ou "mapperly" (baseline de memória).
-      # APP_MAPPER=mapperly docker compose up --build -d
-      App__Mapper: ${APP_MAPPER:-automapper}
+      # "mapperly" (padrão, código gerado no build) ou "automapper" (comparação da peça 6).
+      # APP_MAPPER=automapper docker compose up --build -d
+      App__Mapper: ${APP_MAPPER:-mapperly}
       # Chave de licença do AutoMapper (opcional). Sem ela: só um WARNING no log. NUNCA commitar a chave.
       AUTOMAPPER_LICENSE_KEY: ${AUTOMAPPER_LICENSE_KEY:-}
     depends_on:
@@ -54,7 +54,8 @@ services:
     environment:
       BASE_URL: http://app:8080
       API_KEY: ${API_KEY:-lkd-demo-key}
-      # Rodada com o Mapperly: STACK=aspnetcore-10-mapperly (o summary JSON ganha esse nome).
+      # Rodada de comparação com o AutoMapper: APP_MAPPER=automapper STACK=aspnetcore-10-automapper
+      # (o summary JSON ganha esse nome).
       STACK: ${STACK:-aspnetcore-10}
       RESULTS_DIR: /perf/results
     volumes:

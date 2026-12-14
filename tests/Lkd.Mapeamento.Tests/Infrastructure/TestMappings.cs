@@ -24,7 +24,7 @@ public static class TestMappings
         },
         NullLoggerFactory.Instance);
 
-    public static TheoryData<string> Names => new() { AutoMapperName, MapperlyName };
+    public static TheoryData<string> Names => new() { MapperlyName, AutoMapperName };
 
     public static IProductMapping Create(string name) => name switch
     {

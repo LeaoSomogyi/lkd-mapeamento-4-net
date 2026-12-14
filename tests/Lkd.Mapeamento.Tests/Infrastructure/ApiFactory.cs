@@ -16,7 +16,7 @@ namespace Lkd.Mapeamento.Tests.Infrastructure;
 /// <summary>
 /// Sobe a API inteira em memória (TestServer) a partir do <c>Program</c> real — com
 /// <c>ValidateScopes</c>/<c>ValidateOnBuild</c> e o <c>AssertConfigurationIsValid</c> do AutoMapper ligados —
-/// trocando só o que encosta no Mongo. Mapper: AutoMapper (o padrão). Ver <see cref="MapperlyApiFactory"/>.
+/// trocando só o que encosta no Mongo. Mapper: Mapperly (o padrão). Ver <see cref="AutoMapperApiFactory"/>.
 /// </summary>
 public class ApiFactory : WebApplicationFactory<Program>
 {
@@ -26,7 +26,7 @@ public class ApiFactory : WebApplicationFactory<Program>
     public static readonly DateTimeOffset FixedNow = new(2026, 12, 11, 12, 0, 0, 123, TimeSpan.Zero);
 
     /// <summary>O valor de <c>App:Mapper</c> desta factory.</summary>
-    public virtual string Mapper => AutoMapperProductMapping.MapperName;
+    public virtual string Mapper => MapperlyProductMapping.MapperName;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -57,20 +57,20 @@ public class ApiFactory : WebApplicationFactory<Program>
 
             // 5) Garantia extra (independe do UseSetting): a implementação de IProductMapping desta factory.
             services.RemoveAll<IProductMapping>();
-            if (Mapper == MapperlyProductMapping.MapperName)
+            if (Mapper == AutoMapperProductMapping.MapperName)
             {
-                services.AddSingleton<IProductMapping, MapperlyProductMapping>();
+                services.AddSingleton<IProductMapping, AutoMapperProductMapping>();
             }
             else
             {
-                services.AddSingleton<IProductMapping, AutoMapperProductMapping>();
+                services.AddSingleton<IProductMapping, MapperlyProductMapping>();
             }
         });
     }
 }
 
-/// <summary>A mesma API com <c>App:Mapper=mapperly</c> (o baseline gerado em compile-time).</summary>
-public sealed class MapperlyApiFactory : ApiFactory
+/// <summary>A mesma API com <c>App:Mapper=automapper</c> (a comparação: expressões compiladas em runtime).</summary>
+public sealed class AutoMapperApiFactory : ApiFactory
 {
-    public override string Mapper => MapperlyProductMapping.MapperName;
+    public override string Mapper => AutoMapperProductMapping.MapperName;
 }

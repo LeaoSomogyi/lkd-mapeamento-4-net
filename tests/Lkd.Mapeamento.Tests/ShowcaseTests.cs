@@ -49,9 +49,9 @@ public abstract class ShowcaseHttpTests<TFactory>(TFactory factory) : IClassFixt
     }
 }
 
-public sealed class AutoMapperShowcaseTests(ApiFactory factory) : ShowcaseHttpTests<ApiFactory>(factory);
+public sealed class MapperlyShowcaseTests(ApiFactory factory) : ShowcaseHttpTests<ApiFactory>(factory);
 
-public sealed class MapperlyShowcaseTests(MapperlyApiFactory factory) : ShowcaseHttpTests<MapperlyApiFactory>(factory);
+public sealed class AutoMapperShowcaseTests(AutoMapperApiFactory factory) : ShowcaseHttpTests<AutoMapperApiFactory>(factory);
 
 /// <summary>Peça 1 — cada regra direto no mapper (sem HTTP), nos dois mappers.</summary>
 public sealed class ShowcaseMappingTests

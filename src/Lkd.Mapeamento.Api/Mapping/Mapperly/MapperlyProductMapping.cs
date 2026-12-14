@@ -5,13 +5,13 @@ using Lkd.Mapeamento.Api.Dtos;
 namespace Lkd.Mapeamento.Api.Mapping.Mapperly;
 
 /// <summary>
-/// BASELINE (<c>App:Mapper=mapperly</c>): a versão 1 do post, validada no CI. Cada método delega para um método
+/// PRINCIPAL (<c>App:Mapper=mapperly</c>, o padrão): o par do MapStruct no .NET. Cada método delega para um método
 /// ESTÁTICO gerado pelo Mapperly no build (<see cref="ProductMapper"/>, <see cref="ProductPatchMapper"/>,
 /// <see cref="CatalogEntryMapper"/>). Sem reflection, sem expressões compiladas em runtime, sem configuração no startup.
 /// </summary>
 /// <remarks>
 /// O <see cref="ToShape"/> usa o <see cref="MapperRegistry"/> escrito à mão: é exatamente o que o <c>IMapper</c> do
-/// AutoMapper (e o <c>ConversionService</c> do Spring) já tem pronto. Ele continua aqui para mostrar o que o AutoMapper resolve.
+/// AutoMapper (e o <c>ConversionService</c> do Spring) já tem pronto. É o item "o que o .NET não tem pronto" do post.
 /// </remarks>
 public sealed class MapperlyProductMapping : IProductMapping
 {

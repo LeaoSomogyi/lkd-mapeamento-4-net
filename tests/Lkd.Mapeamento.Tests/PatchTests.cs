@@ -147,9 +147,9 @@ public abstract class PatchHttpTests<TFactory>(TFactory factory) : IClassFixture
     }
 }
 
-public sealed class AutoMapperPatchTests(ApiFactory factory) : PatchHttpTests<ApiFactory>(factory);
+public sealed class MapperlyPatchTests(ApiFactory factory) : PatchHttpTests<ApiFactory>(factory);
 
-public sealed class MapperlyPatchTests(MapperlyApiFactory factory) : PatchHttpTests<MapperlyApiFactory>(factory);
+public sealed class AutoMapperPatchTests(AutoMapperApiFactory factory) : PatchHttpTests<AutoMapperApiFactory>(factory);
 
 /// <summary>Peça 4 sem HTTP: o <c>ApplyPatch</c> dos dois mappers e o atributo de validação.</summary>
 public sealed class PatchMappingTests

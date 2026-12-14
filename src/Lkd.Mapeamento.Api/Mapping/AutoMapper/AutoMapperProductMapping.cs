@@ -7,7 +7,7 @@ using Lkd.Mapeamento.Api.Dtos;
 namespace Lkd.Mapeamento.Api.Mapping.AutoMapper;
 
 /// <summary>
-/// PRINCIPAL (<c>App:Mapper=automapper</c>, o padrão): cada método delega para o <see cref="IMapper"/> do AutoMapper,
+/// COMPARAÇÃO (<c>App:Mapper=automapper</c>; o padrão é o Mapperly): cada método delega para o <see cref="IMapper"/> do AutoMapper,
 /// que executa os planos compilados a partir dos profiles (<see cref="ProductProfile"/>, <see cref="CatalogProfile"/>).
 /// </summary>
 /// <remarks>

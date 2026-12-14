@@ -5,7 +5,7 @@ using Lkd.Mapeamento.Api.Mapping.Mapperly;
 namespace Lkd.Mapeamento.Tests;
 
 /// <summary>
-/// Peça 2 no baseline Mapperly — o "conversion service" à mão, sem HTTP. (No AutoMapper isto é o <c>IMapper</c>, pronto:
+/// Peça 2 no modo Mapperly (o padrão) — o "conversion service" à mão, sem HTTP. (No AutoMapper isto é o <c>IMapper</c>, pronto:
 /// ver <c>ShapeMappingTests</c>.)
 /// </summary>
 public sealed class MapperRegistryTests
@@ -60,7 +60,7 @@ public sealed class MapperRegistryTests
     }
 
     [Fact]
-    public void Mapperly_baseline_registers_the_three_shapes()
+    public void Mapperly_mapping_registers_the_three_shapes()
     {
         var registry = Assert.IsType<MapperRegistry>(new MapperlyProductMapping().Shapes);
 

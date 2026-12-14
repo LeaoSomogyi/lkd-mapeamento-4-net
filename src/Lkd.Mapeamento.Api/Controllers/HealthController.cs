@@ -6,7 +6,7 @@ namespace Lkd.Mapeamento.Api.Controllers;
 
 /// <summary>
 /// Health check simples via controller, para paridade com o repo Java
-/// (<c>{"status":"UP","stack":"aspnetcore-10","mapper":"automapper"}</c>). O <c>stack</c> nomeia o arquivo de resultado
+/// (<c>{"status":"UP","stack":"aspnetcore-10","mapper":"mapperly"}</c>). O <c>stack</c> nomeia o arquivo de resultado
 /// do k6; o <c>mapper</c> diz qual implementação de <see cref="IProductMapping"/> está ativa (<c>App:Mapper</c>).
 /// </summary>
 [ApiController]

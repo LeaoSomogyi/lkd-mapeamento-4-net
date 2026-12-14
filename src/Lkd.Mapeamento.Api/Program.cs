@@ -48,7 +48,7 @@ builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptio
 builder.Services.AddLkdOpenApi();
 
 // Mappers: o AutoMapper é registrado SEMPRE (IConfigurationProvider singleton) e App:Mapper escolhe quem implementa
-// IProductMapping: "automapper" (padrão) ou "mapperly" (baseline de memória, código gerado no build).
+// IProductMapping: "mapperly" (padrão, código gerado no build) ou "automapper" (comparação, expressões em runtime).
 builder.Services.AddLkdMapping(builder.Configuration);
 
 builder.Services.AddMongo(builder.Configuration);                         // IMongoClient / IMongoDatabase (singleton)
@@ -60,10 +60,14 @@ builder.Services.AddSingleton<MemoryDiagnostics>();                       // pe�
 
 var app = builder.Build();
 
-// Peça 5, à mão: o MapStruct faz isso no javac; aqui, ou você chama, ou descobre em produção.
+// Peça 5, lado AutoMapper (à mão): o MapStruct e o Mapperly fazem isso no build (javac / Roslyn com o RMG012 como erro);
+// o AutoMapper, ou você chama, ou descobre em produção. Roda SÓ no modo automapper: no modo mapperly ninguém resolve
+// o IMapper, então a configuração do AutoMapper nem é montada e o RSS do Mapperly fica "puro" (peça 6). A validação
+// dos profiles nos dois modos fica com o teste AutoMapperConfigurationTests.
 // AssertConfigurationIsValid percorre TODOS os CreateMap e lança AutoMapperConfigurationException se algum membro do
 // destino ficou sem origem (ou um construtor não pode ser preenchido). Desligável com App__ValidateMappings=false.
-if (app.Configuration.GetValue(AppOptionsKeys.ValidateMappings, true))
+var activeMapper = app.Services.GetRequiredService<Lkd.Mapeamento.Api.Mapping.IProductMapping>().Name;
+if (activeMapper == "automapper" && app.Configuration.GetValue(AppOptionsKeys.ValidateMappings, true))
 {
     app.Services.GetRequiredService<IMapper>().ConfigurationProvider.AssertConfigurationIsValid();
 }
@@ -76,7 +80,7 @@ app.Logger.LogInformation(
     gcInfo.TotalAvailableMemoryBytes / (1024 * 1024),
     GCSettings.IsServerGC,
     GCSettings.LatencyMode,
-    app.Services.GetRequiredService<Lkd.Mapeamento.Api.Mapping.IProductMapping>().Name);
+    activeMapper);
 
 // PIPELINE: a ordem de registro é a ordem de execução (tema do post #1).
 app.UseExceptionHandler();
