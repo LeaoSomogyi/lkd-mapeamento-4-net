@@ -30,9 +30,10 @@ public static class OpenApiExtensions
                 {
                     Title = "lkd-mapeamento-4-net",
                     Version = "v1",
-                    Description = "Post #4 da série \"ASP.NET Core vs Spring Boot\": mapeamento de objetos com o Mapperly "
-                        + "(source generator): regras por atributo, shapes escolhidos em runtime (registry à mão), projeção "
-                        + "IQueryable traduzida para $project no Mongo e PATCH que ignora null. "
+                    Description = "Post #4 da série \"ASP.NET Core vs Spring Boot\": mapeamento de objetos com o AutoMapper 16 "
+                        + "(profiles, AssertConfigurationIsValid, IMapper.Map com tipo escolhido em runtime, ProjectTo traduzido "
+                        + "para $project no Mongo, PATCH que ignora null) e o Mapperly (source generator) como baseline de memória "
+                        + "(App:Mapper=mapperly). Diagnóstico de RAM em /api/diagnostics. "
                         + "Repo irmão (Java/MapStruct): https://github.com/LeaoSomogyi/lkd-mapeamento-4-java",
                 };
 

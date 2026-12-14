@@ -18,7 +18,7 @@ namespace Lkd.Mapeamento.Api.Controllers;
 /// </remarks>
 [ApiController]
 [Route("api/products")]
-public sealed class ProductsController(IProductService productService, IObjectMapper objectMapper) : ControllerBase
+public sealed class ProductsController(IProductService productService, IProductMapping mapping) : ControllerBase
 {
     private const string ShapeParameter = "shape";
     private const string ShapeDescription =
@@ -49,7 +49,7 @@ public sealed class ProductsController(IProductService productService, IObjectMa
 
     /// <summary>
     /// Peça 3 — <c>[{"id","title","price"}]</c>, ordenado por <c>_id</c>. A projeção acontece NO MONGO, a partir do
-    /// <c>ProductMapper.ProjectToCard</c> gerado pelo Mapperly.
+    /// <c>ProjectTo&lt;ProductCard&gt;</c> do AutoMapper (ou do <c>ProjectToCard</c> gerado pelo Mapperly).
     /// </summary>
     [HttpGet("cards")]
     public async Task<ActionResult<IReadOnlyList<ProductCard>>> GetCards(
@@ -62,8 +62,9 @@ public sealed class ProductsController(IProductService productService, IObjectMa
 
     /// <summary>
     /// Produto por id. Sem <c>shape</c>: o <see cref="ProductResponse"/> pelo caminho tipado de sempre. Com
-    /// <c>shape</c>: o tipo de destino é escolhido em RUNTIME e a conversão passa pelo <see cref="IObjectMapper"/>
-    /// (no Spring: <c>conversionService.convert(product, SHAPES.get(shape))</c>).
+    /// <c>shape</c>: o tipo de destino é escolhido em RUNTIME: <c>IMapper.Map(product, typeof(Product), shapeType)</c> no
+    /// AutoMapper (pronto, como o <c>conversionService.convert(product, SHAPES.get(shape))</c> do Spring) ou o
+    /// <c>MapperRegistry</c> à mão no baseline Mapperly.
     /// </summary>
     /// <remarks>
     /// O shape é validado ANTES de buscar o produto: <c>?shape=xml</c> de um id inexistente é 400, não 404.
@@ -92,7 +93,7 @@ public sealed class ProductsController(IProductService productService, IObjectMa
         }
 
         var product = await productService.FindAsync(id, cancellationToken);
-        return Ok(objectMapper.Map(product, shapeType));
+        return Ok(mapping.ToShape(product, shapeType));
     }
 
     [HttpPost]

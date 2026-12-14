@@ -3,14 +3,14 @@ using System.Net;
 using System.Net.Http.Json;
 using Lkd.Mapeamento.Api.Domain;
 using Lkd.Mapeamento.Api.Dtos;
-using Lkd.Mapeamento.Api.Mapping;
 using Lkd.Mapeamento.Tests.Infrastructure;
 using static Lkd.Mapeamento.Tests.Infrastructure.ProblemAssertions;
 
 namespace Lkd.Mapeamento.Tests;
 
-/// <summary>Peça 4 — <c>PATCH /api/products/{id}</c>: atualização parcial que ignora <c>null</c>.</summary>
-public sealed class PatchTests(ApiFactory factory) : IClassFixture<ApiFactory>
+/// <summary>Peça 4 — <c>PATCH /api/products/{id}</c>: atualização parcial que ignora <c>null</c>, com cada mapper.</summary>
+public abstract class PatchHttpTests<TFactory>(TFactory factory) : IClassFixture<TFactory>
+    where TFactory : ApiFactory
 {
     private const string UnknownId = "665f1f77bcf86cd799439011";
 
@@ -145,33 +145,76 @@ public sealed class PatchTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         await AssertProblem(response, HttpStatusCode.BadRequest);
     }
+}
 
-    // --- Unitários: o mapper gerado e o atributo de validação, sem HTTP -------------------------------
+public sealed class AutoMapperPatchTests(ApiFactory factory) : PatchHttpTests<ApiFactory>(factory);
 
-    [Fact]
-    public void ApplyPatch_null_decimal_does_not_zero_the_price()
+public sealed class MapperlyPatchTests(MapperlyApiFactory factory) : PatchHttpTests<MapperlyApiFactory>(factory);
+
+/// <summary>Peça 4 sem HTTP: o <c>ApplyPatch</c> dos dois mappers e o atributo de validação.</summary>
+public sealed class PatchMappingTests
+{
+    private static Product Keyboard(DateTime createdAt) => new()
     {
+        Id = "665f1c2e8a1b2c3d4e5f6a7b",
+        Name = "Teclado",
+        Sku = "KB-001",
+        Price = 199.90m,
+        Stock = 10,
+        CreatedAt = createdAt,
+    };
+
+    /// <summary>
+    /// A pegadinha clássica do AutoMapper: com <c>Condition</c> mal escrita, <c>decimal?</c> nulo chega como <c>0</c> e o
+    /// PATCH zera o preço. Aqui o patch só traz <c>stock</c> (e depois só <c>name</c>): o preço precisa ficar.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(TestMappings.Names), MemberType = typeof(TestMappings))]
+    public void ApplyPatch_null_decimal_does_not_zero_the_price(string mapper)
+    {
+        var mapping = TestMappings.Create(mapper);
         var createdAt = new DateTime(2026, 12, 14, 12, 0, 0, DateTimeKind.Utc);
-        var product = new Product { Id = "665f1c2e8a1b2c3d4e5f6a7b", Name = "Teclado", Sku = "KB-001", Price = 199.90m, Stock = 10, CreatedAt = createdAt };
+        var product = Keyboard(createdAt);
 
-        ProductPatchMapper.ApplyPatch(new ProductPatch { Stock = 3 }, product);
+        mapping.ApplyPatch(new ProductPatch { Stock = 3 }, product);
 
-        Assert.Equal(199.90m, product.Price);   // e não 0 (o "?? default" que ninguém quer)
+        Assert.Equal(199.90m, product.Price);   // e não 0
         Assert.Equal(3, product.Stock);
         Assert.Equal("Teclado", product.Name);
         Assert.Equal("KB-001", product.Sku);
         Assert.Equal("665f1c2e8a1b2c3d4e5f6a7b", product.Id);
         Assert.Equal(createdAt, product.CreatedAt);
+
+        mapping.ApplyPatch(new ProductPatch { Name = "x" }, product);
+
+        Assert.Equal("x", product.Name);
+        Assert.Equal(199.90m, product.Price);   // {"name":"x"} mantém o preço
+        Assert.Equal(3, product.Stock);         // ... e o estoque (int? nulo não vira 0)
     }
 
-    [Fact]
-    public void ApplyPatch_applies_every_present_field()
+    [Theory]
+    [MemberData(nameof(TestMappings.Names), MemberType = typeof(TestMappings))]
+    public void ApplyPatch_applies_every_present_field(string mapper)
     {
         var product = new Product { Name = "A", Sku = "A-1", Price = 1m, Stock = 1 };
 
-        ProductPatchMapper.ApplyPatch(new ProductPatch { Name = "B", Sku = "B-1", Price = 2.50m, Stock = 2 }, product);
+        TestMappings.Create(mapper).ApplyPatch(new ProductPatch { Name = "B", Sku = "B-1", Price = 2.50m, Stock = 2 }, product);
 
         Assert.Equal(("B", "B-1", 2.50m, 2), (product.Name, product.Sku, product.Price, product.Stock));
+    }
+
+    [Theory]
+    [MemberData(nameof(TestMappings.Names), MemberType = typeof(TestMappings))]
+    public void ApplyPatch_with_everything_null_changes_nothing(string mapper)
+    {
+        var createdAt = new DateTime(2026, 12, 14, 12, 0, 0, DateTimeKind.Utc);
+        var product = Keyboard(createdAt);
+
+        TestMappings.Create(mapper).ApplyPatch(new ProductPatch(), product);
+
+        Assert.Equal(
+            ("665f1c2e8a1b2c3d4e5f6a7b", "Teclado", "KB-001", 199.90m, 10, createdAt),
+            (product.Id, product.Name, product.Sku, product.Price, product.Stock, product.CreatedAt));
     }
 
     [Theory]

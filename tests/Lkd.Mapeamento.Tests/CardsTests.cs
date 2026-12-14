@@ -10,8 +10,9 @@ using static Lkd.Mapeamento.Tests.Infrastructure.ProblemAssertions;
 
 namespace Lkd.Mapeamento.Tests;
 
-/// <summary>Peça 3 — <c>GET /api/products/cards</c> e a projeção gerada pelo Mapperly.</summary>
-public sealed class CardsTests(ApiFactory factory) : IClassFixture<ApiFactory>
+/// <summary>Peça 3 — <c>GET /api/products/cards</c> pela API, com cada mapper.</summary>
+public abstract class CardsHttpTests<TFactory>(TFactory factory) : IClassFixture<TFactory>
+    where TFactory : ApiFactory
 {
     private async Task<List<string>> CreateProductsAsync(int count)
     {
@@ -81,18 +82,27 @@ public sealed class CardsTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         await AssertProblem(response, HttpStatusCode.BadRequest);
     }
+}
 
+public sealed class AutoMapperCardsTests(ApiFactory factory) : CardsHttpTests<ApiFactory>(factory);
+
+public sealed class MapperlyCardsTests(MapperlyApiFactory factory) : CardsHttpTests<MapperlyApiFactory>(factory);
+
+/// <summary>Peça 3 sem HTTP: a MQL que o driver monta a partir de cada mapper, e a mesma projeção em memória.</summary>
+public sealed class CardsProjectionTests
+{
     /// <summary>
-    /// O "print" do post: a consulta que o driver vai mandar ao Mongo, a partir do <c>ProjectToCard</c> GERADO.
-    /// O <c>ToString()</c> do IQueryable do driver (LINQ3) só traduz: não conecta no servidor.
+    /// O "print" do post: a consulta que o driver vai mandar ao Mongo, a partir do <c>ProjectTo</c> do AutoMapper ou do
+    /// <c>ProjectToCard</c> gerado pelo Mapperly. O <c>ToString()</c> do IQueryable do driver (LINQ3) só traduz: não conecta.
     /// </summary>
-    [Fact]
-    public void Generated_projection_becomes_a_project_stage_in_mongo()
+    [Theory]
+    [MemberData(nameof(TestMappings.Names), MemberType = typeof(TestMappings))]
+    public void Projection_becomes_a_project_stage_in_mongo(string mapper)
     {
         using var client = new MongoClient("mongodb://localhost:27017");
         var collection = client.GetDatabase("lkd").GetCollection<Product>(MongoProductRepository.CollectionName);
 
-        var query = MongoProductRepository.CardsQuery(collection.AsQueryable(), 10);
+        var query = MongoProductRepository.CardsQuery(collection.AsQueryable(), 10, TestMappings.Create(mapper));
         var mql = query.ToString()!;
 
         // Em caso de falha de tradução o ToString() devolve a MENSAGEM do erro; o Assert abaixo mostra o texto.
@@ -107,11 +117,15 @@ public sealed class CardsTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.DoesNotContain("$sku", mql);
         Assert.DoesNotContain("$stock", mql);
         Assert.DoesNotContain("$createdAt", mql);
-        Assert.DoesNotContain("$ifNull", mql); // ver ProductMapper.ObjectIdOf
+        if (mapper == TestMappings.MapperlyName)
+        {
+            Assert.DoesNotContain("$ifNull", mql); // ver ProductMapper.ObjectIdOf (Mapperly)
+        }
     }
 
-    [Fact]
-    public void Same_generated_projection_runs_in_memory()
+    [Theory]
+    [MemberData(nameof(TestMappings.Names), MemberType = typeof(TestMappings))]
+    public void Same_projection_runs_in_memory(string mapper)
     {
         var products = new List<Product>
         {
@@ -119,7 +133,7 @@ public sealed class CardsTests(ApiFactory factory) : IClassFixture<ApiFactory>
             new() { Id = "665f1c2e8a1b2c3d4e5f6a01", Name = "A", Sku = "A-1", Price = 1.00m, Stock = 1 },
         };
 
-        var cards = MongoProductRepository.CardsQuery(products.AsQueryable(), 10).ToList();
+        var cards = MongoProductRepository.CardsQuery(products.AsQueryable(), 10, TestMappings.Create(mapper)).ToList();
 
         Assert.Equal(new[] { "A", "B" }, cards.Select(card => card.Title));
         Assert.Equal("665f1c2e8a1b2c3d4e5f6a01", cards[0].Id);

@@ -1,34 +1,47 @@
-using Lkd.Mapeamento.Api.Domain;
-using Lkd.Mapeamento.Api.Dtos;
 using Lkd.Mapeamento.Api.Mapping;
+using Lkd.Mapeamento.Api.Mapping.AutoMapper;
+using Lkd.Mapeamento.Api.Mapping.Mapperly;
 
 namespace Lkd.Mapeamento.Api.Configuration;
 
 /// <summary>
-/// Peça 2 — registra o <see cref="IObjectMapper"/> (singleton) com os três shapes do produto.
+/// Registra o AutoMapper (SEMPRE: o startup valida a configuração e os testes usam) e escolhe a implementação de
+/// <see cref="IProductMapping"/> por <c>App:Mapper</c>: <c>automapper</c> (padrão) ou <c>mapperly</c> (baseline).
 /// </summary>
-/// <remarks>
-/// <para>
-/// No Spring isto não existe: cada mapper MapStruct estende <c>Converter&lt;Product, X&gt;</c>, vira bean
-/// (<c>componentModel = "spring"</c>) e o Spring Boot o registra SOZINHO no <c>mvcConversionService</c>.
-/// Aqui a lista é explícita: um par novo = uma linha nova.
-/// </para>
-/// <para>
-/// Os mappers do Mapperly são métodos ESTÁTICOS e não vão para o container; quem vai é o registry (o único com
-/// "estado": o dicionário). Os argumentos de tipo são explícitos porque o C# não infere <c>TSource</c> de um method group.
-/// </para>
-/// </remarks>
 public static class MappingConfiguration
 {
-    public static IServiceCollection AddLkdMapping(this IServiceCollection services)
-    {
-        var registry = MapperRegistry.CreateBuilder()
-            .Register<Product, ProductResponse>(ProductMapper.ToResponse)
-            .Register<Product, ProductCard>(ProductMapper.ToCard)
-            .Register<Product, ProductLabel>(ProductMapper.ToLabel)
-            .Build();
+    public const string MapperKey = "App:Mapper";
+    public const string LicenseKeyKey = "AutoMapper:LicenseKey";
 
-        services.AddSingleton<IObjectMapper>(registry);
+    public static IServiceCollection AddLkdMapping(this IServiceCollection services, IConfiguration configuration)
+    {
+        // AutoMapper 16: IConfigurationProvider (a configuração com os planos compilados) = SINGLETON;
+        // IMapper = transient (só um invólucro leve). Registrar UMA vez: criar MapperConfiguration por requisição
+        // recompila tudo a cada chamada e é a pegadinha de memória clássica (ver README, "Consumo de RAM").
+        services.AddAutoMapper(cfg =>
+        {
+            // Sem chave: o AutoMapper só registra um WARNING (categoria LuckyPennySoftware.AutoMapper.License) e
+            // funciona igual. Com chave: AutoMapper:LicenseKey (ou a env AUTOMAPPER_LICENSE_KEY, lida pelo próprio
+            // AutoMapper). NUNCA commitar a chave.
+            cfg.LicenseKey = configuration[LicenseKeyKey];
+            cfg.AddProfile<ProductProfile>();
+            cfg.AddProfile<CatalogProfile>();
+        });
+
+        var mapper = (configuration[MapperKey] ?? AutoMapperProductMapping.MapperName).Trim().ToLowerInvariant();
+        switch (mapper)
+        {
+            case AutoMapperProductMapping.MapperName:
+                services.AddSingleton<IProductMapping, AutoMapperProductMapping>();
+                break;
+            case MapperlyProductMapping.MapperName:
+                services.AddSingleton<IProductMapping, MapperlyProductMapping>();
+                break;
+            default:
+                throw new InvalidOperationException(
+                    $"App:Mapper inválido: '{configuration[MapperKey]}'. Use 'automapper' (padrão) ou 'mapperly'.");
+        }
+
         return services;
     }
 }

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Lkd.Mapeamento.Api.Domain;
 using Lkd.Mapeamento.Api.Dtos;
+using Lkd.Mapeamento.Api.Mapping;
 using Lkd.Mapeamento.Api.Repositories;
 using MongoDB.Bson;
 
@@ -11,7 +12,7 @@ namespace Lkd.Mapeamento.Tests.Infrastructure;
 /// (middlewares, filtros, formatters, controllers, services, mappers gerados) sem precisar de um MongoDB.
 /// Imita o comportamento do repo real: id que não é ObjectId => "não encontrado"; cards ordenados por id.
 /// </summary>
-public sealed class InMemoryProductRepository : IProductRepository
+public sealed class InMemoryProductRepository(IProductMapping mapping) : IProductRepository
 {
     private readonly ConcurrentDictionary<string, Product> _store = new();
 
@@ -45,14 +46,15 @@ public sealed class InMemoryProductRepository : IProductRepository
         Task.FromResult(_store.TryRemove(id, out _));
 
     /// <summary>
-    /// O MESMO <see cref="MongoProductRepository.CardsQuery"/> (e, com ele, o <c>ProjectToCard</c> gerado pelo Mapperly)
-    /// rodando em LINQ-to-Objects: aqui o <c>Select</c> gerado é compilado e executado em memória, sem Mongo.
+    /// O MESMO <see cref="MongoProductRepository.CardsQuery"/> (e, com ele, o <c>ProjectTo</c> do AutoMapper ou o
+    /// <c>ProjectToCard</c> gerado pelo Mapperly) rodando em LINQ-to-Objects: o <c>Select</c> é compilado e executado em
+    /// memória, sem Mongo.
     /// </summary>
     public Task<IReadOnlyList<ProductCard>> GetCardsAsync(int limit, CancellationToken cancellationToken = default)
     {
         // Pré-ordena com Ordinal (o hex do ObjectId ordena como o próprio ObjectId); o OrderBy do CardsQuery mantém a ordem.
         var snapshot = _store.Values.OrderBy(p => p.Id, StringComparer.Ordinal).Select(Clone).ToList();
-        var cards = MongoProductRepository.CardsQuery(snapshot.AsQueryable(), limit).ToList();
+        var cards = MongoProductRepository.CardsQuery(snapshot.AsQueryable(), limit, mapping).ToList();
         return Task.FromResult<IReadOnlyList<ProductCard>>(cards);
     }
 

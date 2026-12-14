@@ -1,11 +1,11 @@
-namespace Lkd.Mapeamento.Api.Mapping;
+namespace Lkd.Mapeamento.Api.Mapping.Mapperly;
 
 /// <summary>
-/// Peça 2 — conversão "objeto → tipo escolhido em RUNTIME". É o que o <c>ConversionService</c> do Spring oferece pronto
-/// (<c>conversionService.convert(product, ProductCard.class)</c>). No ASP.NET Core não existe um equivalente: o
-/// <c>IMapper.Map&lt;T&gt;(object)</c> que muita gente conhece é do AutoMapper (comercial desde a versão 15).
+/// Peça 2, SÓ no baseline Mapperly — conversão "objeto → tipo escolhido em RUNTIME". É o que o <c>ConversionService</c>
+/// do Spring e o <c>IMapper.Map(obj, tipoOrigem, tipoDestino)</c> do AutoMapper oferecem prontos. O ASP.NET Core em si
+/// não tem, e o Mapperly gera métodos tipados: aqui fica à mão.
 /// </summary>
-/// <remarks>Implementação à mão em <see cref="MapperRegistry"/> (~40 linhas), registrada em <c>Configuration/MappingConfiguration.cs</c>.</remarks>
+/// <remarks>Implementação à mão em <see cref="MapperRegistry"/> (~40 linhas), montada no <see cref="MapperlyProductMapping"/>.</remarks>
 public interface IObjectMapper
 {
     /// <summary>Existe um mapeamento registrado de <paramref name="sourceType"/> para <paramref name="targetType"/>?</summary>

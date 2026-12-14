@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using AutoMapper;
 using Lkd.Mapeamento.Api.Controllers;
 using Lkd.Mapeamento.Api.Domain;
+using Lkd.Mapeamento.Api.Dtos;
 using Lkd.Mapeamento.Api.Mapping;
 using Lkd.Mapeamento.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,8 +12,12 @@ using static Lkd.Mapeamento.Tests.Infrastructure.ProblemAssertions;
 
 namespace Lkd.Mapeamento.Tests;
 
-/// <summary>Peça 2 — <c>?shape=detail|card|label</c>: o tipo de destino escolhido em runtime (registry à mão).</summary>
-public sealed class ShapeTests(ApiFactory factory) : IClassFixture<ApiFactory>
+/// <summary>
+/// Peça 2 — <c>?shape=detail|card|label</c>: o tipo de destino escolhido em runtime. AutoMapper: <c>IMapper.Map(obj,
+/// tipoOrigem, tipoDestino)</c>, pronto. Mapperly: <c>MapperRegistry</c> à mão. Mesmo JSON nos dois.
+/// </summary>
+public abstract class ShapeHttpTests<TFactory>(TFactory factory) : IClassFixture<TFactory>
+    where TFactory : ApiFactory
 {
     private const string UnknownId = "665f1f77bcf86cd799439011";
 
@@ -104,15 +110,17 @@ public sealed class ShapeTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public void Every_shape_of_the_controller_is_registered_in_the_object_mapper()
+    public void Every_shape_of_the_controller_is_mappable_by_the_active_mapper()
     {
-        // Se alguém adicionar um shape no dicionário do controller e esquecer o registro, o teste pega
-        // (sem ele, o erro só apareceria em runtime: InvalidOperationException -> 500).
-        var mapper = factory.Services.GetRequiredService<IObjectMapper>();
+        // Se alguém adicionar um shape no dicionário do controller e esquecer o CreateMap (ou o registro no
+        // MapperRegistry), o teste pega. Sem ele, o erro só apareceria em runtime: exceção -> 500.
+        var mapping = factory.Services.GetRequiredService<IProductMapping>();
+        Assert.Equal(factory.Mapper, mapping.Name);
 
+        var product = new Product { Id = UnknownId, Name = "Teclado", Sku = "KB-001", Price = 199.90m, Stock = 10 };
         foreach (var shapeType in ProductsController.Shapes.Values)
         {
-            Assert.True(mapper.CanMap(typeof(Product), shapeType), shapeType.Name);
+            Assert.IsType(shapeType, mapping.ToShape(product, shapeType));
         }
     }
 
@@ -127,5 +135,60 @@ public sealed class ShapeTests(ApiFactory factory) : IClassFixture<ApiFactory>
             var json = await ReadJson(await client.GetAsync($"/api/products/{id}?shape={shape}"));
             Assert.DoesNotContain(json.EnumerateObject(), p => p.Value.ValueKind == JsonValueKind.Null);
         }
+    }
+}
+
+public sealed class AutoMapperShapeTests(ApiFactory factory) : ShapeHttpTests<ApiFactory>(factory);
+
+public sealed class MapperlyShapeTests(MapperlyApiFactory factory) : ShapeHttpTests<MapperlyApiFactory>(factory);
+
+/// <summary>Peça 2 sem HTTP: o mesmo "tipo escolhido em runtime" nas duas implementações.</summary>
+public sealed class ShapeMappingTests
+{
+    private static readonly Product Keyboard = new()
+    {
+        Id = "665f1c2e8a1b2c3d4e5f6a7b",
+        Name = "Teclado",
+        Sku = "KB-001",
+        Price = 199.90m,
+        Stock = 10,
+        CreatedAt = new DateTime(2026, 12, 14, 12, 0, 0, DateTimeKind.Utc),
+    };
+
+    [Theory]
+    [MemberData(nameof(TestMappings.Names), MemberType = typeof(TestMappings))]
+    public void Runtime_type_selects_the_shape(string mapper)
+    {
+        var mapping = TestMappings.Create(mapper);
+
+        Assert.Equal(
+            new ProductCard { Id = Keyboard.Id!, Title = "Teclado", Price = 199.90m },
+            mapping.ToShape(Keyboard, typeof(ProductCard)));
+        Assert.Equal(
+            new ProductLabel { Sku = "KB-001", Text = "KB-001 | Teclado | 199.90" },
+            mapping.ToShape(Keyboard, typeof(ProductLabel)));
+        Assert.Equal(
+            new ProductResponse(Keyboard.Id!, "Teclado", "KB-001", 199.90m, 10, Keyboard.CreatedAt),
+            mapping.ToShape(Keyboard, typeof(ProductResponse)));
+    }
+
+    [Fact]
+    public void AutoMapper_IMapper_is_the_conversion_service_of_dotnet()
+    {
+        // O equivalente direto do conversionService.convert(product, ProductCard.class) do Spring.
+        IMapper mapper = TestMappings.Configuration.CreateMapper();
+
+        object card = mapper.Map(Keyboard, typeof(Product), typeof(ProductCard));
+
+        Assert.IsType<ProductCard>(card);
+    }
+
+    [Fact]
+    public void AutoMapper_unregistered_pair_fails_at_runtime()
+    {
+        IMapper mapper = TestMappings.Configuration.CreateMapper();
+
+        // Sem CreateMap<Product, CatalogEntryView>: erro só na chamada (no Spring: ConverterNotFoundException).
+        Assert.Throws<AutoMapperMappingException>(() => mapper.Map(Keyboard, typeof(Product), typeof(CatalogEntryView)));
     }
 }

@@ -1,3 +1,5 @@
+using System.Runtime;
+using AutoMapper;
 using Lkd.Mapeamento.Api.Configuration;
 using Lkd.Mapeamento.Api.Repositories;
 using Lkd.Mapeamento.Api.Services;
@@ -45,17 +47,36 @@ builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptio
 // OpenAPI nativo (Microsoft.AspNetCore.OpenApi): título, esquema ApiKey e exemplos via transformers.
 builder.Services.AddLkdOpenApi();
 
-// Peça 2: o "conversion service" à mão (IObjectMapper singleton com os shapes do produto).
-// Os mappers do Mapperly em si NÃO são registrados: são métodos estáticos gerados no build.
-builder.Services.AddLkdMapping();
+// Mappers: o AutoMapper é registrado SEMPRE (IConfigurationProvider singleton) e App:Mapper escolhe quem implementa
+// IProductMapping: "automapper" (padrão) ou "mapperly" (baseline de memória, código gerado no build).
+builder.Services.AddLkdMapping(builder.Configuration);
 
 builder.Services.AddMongo(builder.Configuration);                         // IMongoClient / IMongoDatabase (singleton)
 builder.Services.AddScoped<IProductRepository, MongoProductRepository>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<CatalogService>();
+builder.Services.AddSingleton<MemoryDiagnostics>();                       // peça 6
 
 var app = builder.Build();
+
+// Peça 5, à mão: o MapStruct faz isso no javac; aqui, ou você chama, ou descobre em produção.
+// AssertConfigurationIsValid percorre TODOS os CreateMap e lança AutoMapperConfigurationException se algum membro do
+// destino ficou sem origem (ou um construtor não pode ser preenchido). Desligável com App__ValidateMappings=false.
+if (app.Configuration.GetValue(AppOptionsKeys.ValidateMappings, true))
+{
+    app.Services.GetRequiredService<IMapper>().ConfigurationProvider.AssertConfigurationIsValid();
+}
+
+// Peça 6: o que o runtime decidiu sobre memória (com mem_limit: 1g no compose). O README cita esses números.
+var gcInfo = GC.GetGCMemoryInfo();
+app.Logger.LogInformation(
+    "Memória: heap máximo disponível {MaxHeapMiB} MiB (TotalAvailableMemoryBytes), Server GC {IsServerGC}, " +
+    "modo de latência {LatencyMode}, mapper {Mapper}",
+    gcInfo.TotalAvailableMemoryBytes / (1024 * 1024),
+    GCSettings.IsServerGC,
+    GCSettings.LatencyMode,
+    app.Services.GetRequiredService<Lkd.Mapeamento.Api.Mapping.IProductMapping>().Name);
 
 // PIPELINE: a ordem de registro é a ordem de execução (tema do post #1).
 app.UseExceptionHandler();

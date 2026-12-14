@@ -13,7 +13,9 @@ for i in $(seq 1 60); do
   sleep 2
   [ "$i" = 60 ] && fail "app não respondeu /health em 120s"
 done
-ok "/health ($(curl -fsS "$BASE_URL/health" | jq -r .stack))"
+health=$(curl -fsS "$BASE_URL/health")
+jq -e '.status == "UP" and (.stack | length > 0) and (.mapper | length > 0)' <<<"$health" >/dev/null || fail "/health sem stack ou mapper: $health"
+ok "/health ($(jq -r '.stack + " / " + .mapper' <<<"$health"))"
 
 hdr=$(mktemp); body=$(mktemp)
 ct='Content-Type: application/json'
@@ -134,10 +136,21 @@ code=$(curl -s -o "$body" -w '%{http_code}' -X POST -H "$ct" -H "X-Api-Key: $API
 [ "$code" = 201 ] || fail "POST do produto mantido devolveu $code: $(cat "$body")"
 ok "produto KB-KEEP mantido para inspeção"
 
+# --- Peça 6: memória ------------------------------------------------------------------
+code=$(curl -s -o "$body" -w '%{http_code}' "$BASE_URL/api/diagnostics/memory")
+[ "$code" = 200 ] || fail "diagnostics/memory devolveu $code"
+jq -e '(.mapper | length > 0) and ([.rssBytes, .peakRssBytes, .heapUsedBytes, .heapCommittedBytes, .totalAllocatedBytes, .gcCount, .uptimeMs] | all(type == "number" and . >= 0)) and .heapUsedBytes > 0 and .totalAllocatedBytes > 0 and .peakRssBytes >= .rssBytes' "$body" >/dev/null || fail "diagnostics/memory inesperado: $(cat "$body")"
+ok "memória -> $(jq -c '{mapper, rssMiB: (.rssBytes / 1048576 | floor), heapMiB: (.heapUsedBytes / 1048576 | floor)}' "$body")"
+
+code=$(curl -s -o "$body" -w '%{http_code}' "$BASE_URL/api/diagnostics/mapping-cost?iterations=1000")
+[ "$code" = 200 ] || fail "diagnostics/mapping-cost devolveu $code"
+jq -e '.iterations == 1000 and .checksum == 7000 and .bytesPerOp > 0 and .nsPerOp > 0 and (.mapper | length > 0)' "$body" >/dev/null || fail "diagnostics/mapping-cost inesperado: $(cat "$body")"
+ok "custo do mapeamento -> $(jq -c . "$body")"
+
 # --- Swagger ----------------------------------------------------------------------------
 code=$(curl -s -o "$body" -w '%{http_code}' "$BASE_URL/openapi/v1.json")
 [ "$code" = 200 ] || fail "openapi devolveu $code"
-jq -e '.paths["/api/products"] and .paths["/api/products/cards"] and .paths["/api/products/{id}"].patch and .paths["/api/mapping/showcase"] and .components.securitySchemes.ApiKey' "$body" >/dev/null || fail "openapi sem as rotas ou sem esquema ApiKey"
+jq -e '.paths["/api/products"] and .paths["/api/products/cards"] and .paths["/api/products/{id}"].patch and .paths["/api/mapping/showcase"] and .paths["/api/diagnostics/memory"] and .components.securitySchemes.ApiKey' "$body" >/dev/null || fail "openapi sem as rotas ou sem esquema ApiKey"
 ok "openapi"
 
 code=$(curl -s -L -o /dev/null -w '%{http_code}' "$BASE_URL/swagger")

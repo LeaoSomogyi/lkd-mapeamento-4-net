@@ -2,7 +2,7 @@ using Lkd.Mapeamento.Api.Domain;
 using Lkd.Mapeamento.Api.Dtos;
 using Riok.Mapperly.Abstractions;
 
-namespace Lkd.Mapeamento.Api.Mapping;
+namespace Lkd.Mapeamento.Api.Mapping.Mapperly;
 
 /// <summary>
 /// Peça 4 — atualização parcial: aplica um <see cref="ProductPatch"/> SOBRE um <see cref="Product"/> existente,

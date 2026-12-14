@@ -1,10 +1,13 @@
 using Lkd.Mapeamento.Api.Domain;
 using Lkd.Mapeamento.Api.Dtos;
-using Lkd.Mapeamento.Api.Mapping;
+using Lkd.Mapeamento.Api.Mapping.Mapperly;
 
 namespace Lkd.Mapeamento.Tests;
 
-/// <summary>Peça 2 — o "conversion service" à mão, sem HTTP.</summary>
+/// <summary>
+/// Peça 2 no baseline Mapperly — o "conversion service" à mão, sem HTTP. (No AutoMapper isto é o <c>IMapper</c>, pronto:
+/// ver <c>ShapeMappingTests</c>.)
+/// </summary>
 public sealed class MapperRegistryTests
 {
     private static readonly Product Keyboard = new()
@@ -57,12 +60,9 @@ public sealed class MapperRegistryTests
     }
 
     [Fact]
-    public void Application_registry_has_the_three_shapes()
+    public void Mapperly_baseline_registers_the_three_shapes()
     {
-        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
-        Lkd.Mapeamento.Api.Configuration.MappingConfiguration.AddLkdMapping(services);
-        var descriptor = Assert.Single(services);
-        var registry = Assert.IsType<MapperRegistry>(descriptor.ImplementationInstance);
+        var registry = Assert.IsType<MapperRegistry>(new MapperlyProductMapping().Shapes);
 
         Assert.Equal(
             new[] { "ProductCard", "ProductLabel", "ProductResponse" },

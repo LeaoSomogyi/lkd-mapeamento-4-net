@@ -16,24 +16,27 @@ public sealed class MongoProductRepository : IProductRepository
     public const string CollectionName = "products";
 
     private readonly IMongoCollection<Product> _collection;
+    private readonly IProductMapping _mapping;
 
-    public MongoProductRepository(IMongoDatabase database)
+    public MongoProductRepository(IMongoDatabase database, IProductMapping mapping)
     {
         _collection = database.GetCollection<Product>(CollectionName);
+        _mapping = mapping;
     }
 
     /// <summary>
-    /// Peça 3 — a consulta dos cards, num lugar só: ordena por id, limita e aplica a projeção GERADA pelo Mapperly.
+    /// Peça 3 — a consulta dos cards, num lugar só: ordena por id, limita e aplica a projeção do mapper ativo
+    /// (AutoMapper: <c>ProjectTo&lt;ProductCard&gt;(config)</c>; Mapperly: <c>ProjectToCard</c> gerado).
     /// </summary>
     /// <remarks>
     /// Público e estático para o MESMO encadeamento ser usado aqui (sobre <c>collection.AsQueryable()</c>), no
     /// repository em memória dos testes (sobre uma lista) e no teste que imprime a MQL (<c>query.ToString()</c>).
     /// </remarks>
-    public static IQueryable<ProductCard> CardsQuery(IQueryable<Product> products, int limit) =>
-        products
-            .OrderBy(product => product.Id)
-            .Take(limit)
-            .ProjectToCard();
+    public static IQueryable<ProductCard> CardsQuery(IQueryable<Product> products, int limit, IProductMapping mapping) =>
+        mapping.ProjectToCard(
+            products
+                .OrderBy(product => product.Id)
+                .Take(limit));
 
     public async Task<IReadOnlyList<Product>> GetAllAsync(CancellationToken cancellationToken = default)
     {
@@ -96,8 +99,8 @@ public sealed class MongoProductRepository : IProductRepository
     }
 
     /// <summary>
-    /// Peça 3 — <c>AsQueryable()</c> + <see cref="CardsQuery"/>: o LINQ do driver traduz o <c>Select</c> gerado pelo
-    /// Mapperly para <c>[{ $sort: { _id: 1 } }, { $limit: N }, { $project: { _id: "$_id", Title: "$name", Price: "$price" } }]</c>.
+    /// Peça 3 — <c>AsQueryable()</c> + <see cref="CardsQuery"/>: o LINQ do driver traduz o <c>Select</c> montado pelo
+    /// mapper para <c>[{ $sort: { _id: 1 } }, { $limit: N }, { $project: { _id: "$_id", Title: "$name", Price: "$price" } }]</c>.
     /// </summary>
     /// <remarks>
     /// <c>MongoQueryable.ToListAsync</c> chamado na forma ESTÁTICA (lição do post #1): no .NET 10, o
@@ -107,7 +110,7 @@ public sealed class MongoProductRepository : IProductRepository
     /// </remarks>
     public async Task<IReadOnlyList<ProductCard>> GetCardsAsync(int limit, CancellationToken cancellationToken = default)
     {
-        var query = CardsQuery(_collection.AsQueryable(), limit);
+        var query = CardsQuery(_collection.AsQueryable(), limit, _mapping);
         return await MongoQueryable.ToListAsync(query, cancellationToken);
     }
 }

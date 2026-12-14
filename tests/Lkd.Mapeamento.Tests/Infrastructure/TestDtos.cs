@@ -9,7 +9,7 @@ namespace Lkd.Mapeamento.Tests.Infrastructure;
 
 public sealed record ProductDto(string Id, string Name, string Sku, decimal Price, int Stock, DateTime CreatedAt);
 
-public sealed record HealthDto(string Status, string Stack);
+public sealed record HealthDto(string Status, string Stack, string Mapper);
 
 public static class TestJson
 {

@@ -7,10 +7,10 @@ namespace Lkd.Mapeamento.Api.Services;
 
 /// <summary>
 /// Regras do catálogo. <b>Scoped</b> (convenção da série para services no .NET).
-/// Todo mapeamento entidade ⇄ DTO é feito pelos mappers GERADOS (<see cref="ProductMapper"/>, <see cref="ProductPatchMapper"/>):
+/// Todo mapeamento entidade ⇄ DTO passa por <see cref="IProductMapping"/> (AutoMapper por padrão; Mapperly no baseline):
 /// não sobrou nenhuma atribuição campo a campo escrita à mão.
 /// </summary>
-public sealed class ProductService(IProductRepository repository, TimeProvider timeProvider) : IProductService
+public sealed class ProductService(IProductRepository repository, IProductMapping mapping, TimeProvider timeProvider) : IProductService
 {
     /// <summary>Padrão e limites do <c>?limit=</c> dos cards. Fora do intervalo: ajustado, sem erro.</summary>
     public const int DefaultLimit = 100;
@@ -21,13 +21,13 @@ public sealed class ProductService(IProductRepository repository, TimeProvider t
     public async Task<IReadOnlyList<ProductResponse>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var products = await repository.GetAllAsync(cancellationToken);
-        return products.Select(ProductMapper.ToResponse).ToList();
+        return products.Select(mapping.ToResponse).ToList();
     }
 
     public async Task<ProductResponse> GetByIdAsync(string id, CancellationToken cancellationToken = default)
     {
         var product = await FindAsync(id, cancellationToken);
-        return product.ToResponse();
+        return mapping.ToResponse(product);
     }
 
     public async Task<Product> FindAsync(string id, CancellationToken cancellationToken = default) =>
@@ -39,11 +39,11 @@ public sealed class ProductService(IProductRepository repository, TimeProvider t
 
     public async Task<ProductResponse> CreateAsync(ProductRequest request, CancellationToken cancellationToken = default)
     {
-        var product = request.ToEntity();      // gerado: Name, Sku, Price, Stock
-        product.CreatedAt = UtcNowMillis();    // ignorado no mapper ([MapperIgnoreTarget]): é regra do service
+        var product = mapping.ToEntity(request); // Name, Sku, Price, Stock
+        product.CreatedAt = UtcNowMillis();      // ignorado no mapper (Ignore / [MapperIgnoreTarget]): é regra do service
 
         var created = await repository.AddAsync(product, cancellationToken);
-        return created.ToResponse();
+        return mapping.ToResponse(created);
     }
 
     public async Task<ProductResponse> UpdateAsync(string id, ProductRequest request, CancellationToken cancellationToken = default)
@@ -51,7 +51,7 @@ public sealed class ProductService(IProductRepository repository, TimeProvider t
         var existing = await FindAsync(id, cancellationToken);
 
         // PUT = substituição dos campos editáveis; id e createdAt vêm do documento atual.
-        var product = request.ToEntity();
+        var product = mapping.ToEntity(request);
         product.Id = existing.Id;
         product.CreatedAt = existing.CreatedAt;
 
@@ -60,22 +60,22 @@ public sealed class ProductService(IProductRepository repository, TimeProvider t
             throw new ProductNotFoundException(id);
         }
 
-        return product.ToResponse();
+        return mapping.ToResponse(product);
     }
 
     public async Task<ProductResponse> PatchAsync(string id, ProductPatch patch, CancellationToken cancellationToken = default)
     {
         var product = await FindAsync(id, cancellationToken);
 
-        // Gerado: "if (patch.Price != null) product.Price = patch.Price.Value;" e assim por diante.
-        ProductPatchMapper.ApplyPatch(patch, product);
+        // AutoMapper: Map(patch, product) com Condition(srcMember != null). Mapperly: "if (patch.Price != null) ...".
+        mapping.ApplyPatch(patch, product);
 
         if (!await repository.UpdateAsync(product, cancellationToken))
         {
             throw new ProductNotFoundException(id);
         }
 
-        return product.ToResponse();
+        return mapping.ToResponse(product);
     }
 
     public async Task DeleteAsync(string id, CancellationToken cancellationToken = default)

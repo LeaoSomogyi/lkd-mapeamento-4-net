@@ -4,20 +4,37 @@
 // Só muda o ambiente (variáveis):
 //   BASE_URL    URL do app            (default http://localhost:8080)
 //   API_KEY     chave para setup/PATCH (default lkd-demo-key)
-//   STACK       nome do arquivo final (default: o "stack" devolvido por /health)
+//   STACK       nome do arquivo final (default: o "stack" devolvido por /health;
+//               no .NET com App__Mapper=mapperly, use STACK=aspnetcore-10-mapperly)
 //   RESULTS_DIR pasta do summary JSON (default perf/results)
 //
 // Objetivo: medir o CUSTO DO MAPEAMENTO (entidade -> DTO, shape escolhido em
-// runtime, projeção no banco, grafo rico e PATCH), NÃO um benchmark definitivo.
+// runtime, projeção no banco, grafo rico e PATCH) e a MEMÓRIA do processo
+// (ociosa, depois da carga e bytes por mapeamento), NÃO um benchmark definitivo.
 // -----------------------------------------------------------------------------
 import http from 'k6/http';
 import { check, sleep } from 'k6';
+import { Gauge } from 'k6/metrics';
 import { textSummary } from 'https://jslib.k6.io/k6-summary/0.1.0/index.js';
 
 const BASE_URL = (__ENV.BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
 const API_KEY = __ENV.API_KEY || 'lkd-demo-key';
 const RESULTS_DIR = (__ENV.RESULTS_DIR || 'perf/results').replace(/\/$/, '');
 const PRODUCTS = 50;
+const MAPPING_COST_ITERATIONS = 100000;
+
+// Memória do processo (GET /api/diagnostics/memory): ociosa no setup, depois da carga no teardown.
+const memIdleRss = new Gauge('mem_idle_rss_bytes');
+const memIdleHeap = new Gauge('mem_idle_heap_used_bytes');
+const memAfterRss = new Gauge('mem_after_rss_bytes');
+const memAfterPeakRss = new Gauge('mem_after_peak_rss_bytes');
+const memAfterHeap = new Gauge('mem_after_heap_used_bytes');
+const memAfterHeapCommitted = new Gauge('mem_after_heap_committed_bytes');
+const memAfterAllocated = new Gauge('mem_after_total_allocated_bytes');
+const memAfterGcCount = new Gauge('mem_after_gc_count');
+// Custo do mapper isolado (GET /api/diagnostics/mapping-cost), medido no teardown, já aquecido.
+const mapBytesPerOp = new Gauge('mapping_bytes_per_op');
+const mapNsPerOp = new Gauge('mapping_ns_per_op');
 
 export const options = {
   setupTimeout: '120s',
@@ -50,8 +67,20 @@ function waitUntilHealthy() {
   throw new Error(`App não respondeu em ${BASE_URL}/health`);
 }
 
+function memory() {
+  const res = http.get(`${BASE_URL}/api/diagnostics/memory`, { tags: { endpoint: 'diagnostics' } });
+  if (res.status !== 200) {
+    throw new Error(`Falha ao ler a memória (${res.status}): ${res.body}`);
+  }
+  return res.json();
+}
+
 export function setup() {
   const stack = waitUntilHealthy();
+
+  const idle = memory();
+  memIdleRss.add(idle.rssBytes);
+  memIdleHeap.add(idle.heapUsedBytes);
 
   const ids = [];
   const runId = Date.now();
@@ -118,6 +147,25 @@ export default function (data) {
   check(patched, {
     'patch 200': (r) => r.status === 200,
   });
+}
+
+export function teardown() {
+  const after = memory();
+  memAfterRss.add(after.rssBytes);
+  memAfterPeakRss.add(after.peakRssBytes);
+  memAfterHeap.add(after.heapUsedBytes);
+  memAfterHeapCommitted.add(after.heapCommittedBytes);
+  memAfterAllocated.add(after.totalAllocatedBytes);
+  memAfterGcCount.add(after.gcCount);
+
+  const cost = http.get(`${BASE_URL}/api/diagnostics/mapping-cost?iterations=${MAPPING_COST_ITERATIONS}`, {
+    tags: { endpoint: 'diagnostics' },
+    timeout: '120s',
+  });
+  if (cost.status === 200) {
+    mapBytesPerOp.add(cost.json('bytesPerOp'));
+    mapNsPerOp.add(cost.json('nsPerOp'));
+  }
 }
 
 export function handleSummary(data) {

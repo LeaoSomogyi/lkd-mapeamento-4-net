@@ -15,6 +15,13 @@
       Última estável em 14/12/2026; a 5.0 só existe como 5.0.0-next.* (pré-release, não usar).
     -->
     <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
+    <!--
+      Revisão 2: o mapper PRINCIPAL do lado .NET (convenção + expressões compiladas em runtime).
+      16.3.0 (05/11/2026): última linha com net10.0 e todas as correções de segurança (CVE-2026-32933 / GHSA-rvv3-g6hj-g44x
+      e os 2 DoS de MaxDepth). A 17.0.0 mira o .NET 11. Licença dual (RPL 1.5 + comercial): sem chave, só um WARNING no log.
+      O Mapperly continua acima como BASELINE de memória (App:Mapper=mapperly).
+    -->
+    <PackageVersion Include="AutoMapper" Version="16.3.0" />
     <!-- Estável mais recente no nuget.org; validada nos posts #2 e #3. -->
     <PackageVersion Include="MongoDB.Driver" Version="3.14.1" />
     <!-- Documento OpenAPI nativo. Fica na linha 10.x: a 11.x só tem target net11.0. -->

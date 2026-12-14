@@ -3,7 +3,7 @@ using Lkd.Mapeamento.Api.Domain;
 using Lkd.Mapeamento.Api.Dtos;
 using Riok.Mapperly.Abstractions;
 
-namespace Lkd.Mapeamento.Api.Mapping;
+namespace Lkd.Mapeamento.Api.Mapping.Mapperly;
 
 /// <summary>
 /// Todos os mapeamentos do produto, GERADOS pelo Mapperly em tempo de compilação. Substitui o <c>ProductMappings.cs</c>

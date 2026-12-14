@@ -1,12 +1,12 @@
 using System.CodeDom.Compiler;
 using System.Reflection;
 using Lkd.Mapeamento.Api.Dtos;
-using Lkd.Mapeamento.Api.Mapping;
+using Lkd.Mapeamento.Api.Mapping.Mapperly;
 
 namespace Lkd.Mapeamento.Tests;
 
 /// <summary>
-/// Peça 5 — o mapper é CÓDIGO COMUM gerado em tempo de compilação: métodos estáticos marcados com
+/// Peça 5, lado Mapperly (baseline) — o mapper é CÓDIGO COMUM gerado em tempo de compilação: métodos estáticos marcados com
 /// <c>[GeneratedCode("Riok.Mapperly", ...)]</c>, sem reflection, sem <c>System.Reflection.Emit</c>, sem expressões
 /// compiladas em runtime. Para LER o código: <c>EmitCompilerGeneratedFiles=true</c> no .csproj da API grava os
 /// <c>.g.cs</c> em <c>src/Lkd.Mapeamento.Api/obj/&lt;Configuration&gt;/net10.0/generated/Riok.Mapperly/Riok.Mapperly.MapperGenerator/</c>.
@@ -52,14 +52,15 @@ public sealed class GeneratedCodeTests
     }
 
     [Fact]
-    public void Mapperly_is_not_a_runtime_dependency()
+    public void Mapperly_is_not_a_runtime_dependency_but_AutoMapper_is()
     {
         // Os atributos do Mapperly têm [Conditional]: somem do IL. E o pacote entra com ExcludeAssets="runtime".
-        // Resultado: o assembly da API nem referencia o Riok.Mapperly — nada de reflection/Emit em runtime.
-        var references = typeof(ProductMapper).Assembly.GetReferencedAssemblies().Select(a => a.Name ?? string.Empty);
+        // Resultado: o assembly da API nem referencia o Riok.Mapperly. Já o AutoMapper É o mapper em runtime
+        // (configuração, planos compilados, IMapper): ele aparece nas referências.
+        var references = typeof(ProductMapper).Assembly.GetReferencedAssemblies().Select(a => a.Name ?? string.Empty).ToList();
 
         Assert.DoesNotContain(references, name => name.StartsWith("Riok.Mapperly", StringComparison.Ordinal));
-        Assert.DoesNotContain(references, name => name.StartsWith("AutoMapper", StringComparison.Ordinal));
+        Assert.Contains("AutoMapper", references);
     }
 
     [Fact]

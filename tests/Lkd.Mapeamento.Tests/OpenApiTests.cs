@@ -130,7 +130,7 @@ public sealed class OpenApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         using var document = await GetDocumentAsync();
         var paths = document.RootElement.GetProperty("paths");
 
-        foreach (var path in new[] { "/health", "/api/products", "/api/products/{id}", "/api/products/cards", "/api/mapping/showcase" })
+        foreach (var path in new[] { "/health", "/api/products", "/api/products/{id}", "/api/products/cards", "/api/mapping/showcase", "/api/diagnostics/memory", "/api/diagnostics/mapping-cost" })
         {
             Assert.True(paths.TryGetProperty(path, out _), $"faltou {path}");
         }
@@ -189,6 +189,20 @@ public sealed class OpenApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(
             new[] { "name", "price", "sku", "stock" },
             PropertyNames(schemas.GetProperty("ProductPatch")));
+    }
+
+    [Fact]
+    public async Task Diagnostics_are_documented_without_security_under_their_own_tag()
+    {
+        using var document = await GetDocumentAsync();
+        var paths = document.RootElement.GetProperty("paths");
+
+        foreach (var path in new[] { "/api/diagnostics/memory", "/api/diagnostics/mapping-cost" })
+        {
+            var get = paths.GetProperty(path).GetProperty("get");
+            Assert.False(get.TryGetProperty("security", out _));
+            Assert.Contains("Diagnostics", get.GetProperty("tags").EnumerateArray().Select(t => t.GetString()));
+        }
     }
 
     private static string[] PropertyNames(JsonElement schema) =>

@@ -5,10 +5,11 @@ using Lkd.Mapeamento.Api.Mapping;
 namespace Lkd.Mapeamento.Api.Services;
 
 /// <summary>
-/// Peça 1 — devolve o showcase: um <see cref="CatalogEntry"/> FIXO (sem Mongo, determinístico) passado pelo mapper gerado.
+/// Peça 1 — devolve o showcase: um <see cref="CatalogEntry"/> FIXO (sem Mongo, determinístico) passado pelo mapper ativo
+/// (<see cref="IProductMapping.ToView"/>: AutoMapper ou Mapperly).
 /// Os valores são os mesmos do <c>CatalogService.java</c>.
 /// </summary>
-public sealed class CatalogService
+public sealed class CatalogService(IProductMapping mapping)
 {
     /// <summary>O modelo de domínio do showcase (público para os testes unitários do mapper).</summary>
     public static readonly CatalogEntry Sample = new(
@@ -22,5 +23,5 @@ public sealed class CatalogService
         InternalCode: "ACME-7781",
         Variants: [new Variant("preto", 5), new Variant("branco", 2)]);
 
-    public CatalogEntryView GetShowcase() => CatalogEntryMapper.ToView(Sample);
+    public CatalogEntryView GetShowcase() => mapping.ToView(Sample);
 }

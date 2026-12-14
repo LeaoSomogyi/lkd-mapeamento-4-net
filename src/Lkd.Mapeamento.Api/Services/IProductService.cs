@@ -14,7 +14,7 @@ public interface IProductService
     Task<ProductResponse> GetByIdAsync(string id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Peça 2 — a ENTIDADE, para o controller converter no shape escolhido em runtime (<c>IObjectMapper</c>).
+    /// Peça 2 — a ENTIDADE, para o controller converter no shape escolhido em runtime (<c>IProductMapping.ToShape</c>).
     /// No Java, o controller também recebe o <c>Product</c> e o entrega ao <c>ConversionService</c>.
     /// </summary>
     Task<Product> FindAsync(string id, CancellationToken cancellationToken = default);

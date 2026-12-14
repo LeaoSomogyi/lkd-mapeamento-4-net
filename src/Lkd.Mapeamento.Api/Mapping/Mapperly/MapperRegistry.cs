@@ -1,8 +1,8 @@
 using System.Collections.Frozen;
 
-namespace Lkd.Mapeamento.Api.Mapping;
+namespace Lkd.Mapeamento.Api.Mapping.Mapperly;
 
-// Isto é o que o ConversionService do Spring já faz; no .NET ou você escreve, ou usa o IMapper do AutoMapper (comercial).
+// Isto é o que o ConversionService do Spring e o IMapper do AutoMapper já fazem; com o Mapperly (métodos tipados), você escreve.
 
 /// <summary>
 /// Peça 2 — o "conversion service" à mão: um dicionário <c>(tipo origem, tipo destino) → função</c>, montado UMA vez no

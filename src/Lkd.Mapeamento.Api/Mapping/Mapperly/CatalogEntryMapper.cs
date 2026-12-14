@@ -2,7 +2,7 @@ using Lkd.Mapeamento.Api.Catalog;
 using Lkd.Mapeamento.Api.Dtos;
 using Riok.Mapperly.Abstractions;
 
-namespace Lkd.Mapeamento.Api.Mapping;
+namespace Lkd.Mapeamento.Api.Mapping.Mapperly;
 
 /// <summary>
 /// Peça 1 — mapeamento rico, regra por regra. Você escreve só a ASSINATURA (<c>partial</c>) e as exceções à convenção;

@@ -30,6 +30,7 @@ public sealed class ProductsTests(ApiFactory factory) : IClassFixture<ApiFactory
 
         Assert.Equal("UP", health?.Status);
         Assert.Equal("aspnetcore-10", health?.Stack);
+        Assert.Equal("automapper", health?.Mapper);
     }
 
     [Fact]
