@@ -1,0 +1,40 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{json,yml,yaml,props,csproj}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+# -----------------------------------------------------------------------------
+# Peça 5: erro de mapeamento é erro de COMPILAÇÃO.
+# Os diagnósticos do Mapperly (RMGxxx) são, em sua maioria, WARNINGS por padrão:
+# sem as linhas abaixo, uma propriedade nova no DTO sem origem compila e sai com o
+# valor default em runtime. IDs conferidos no código-fonte da 4.3.1
+# (src/Riok.Mapperly/Diagnostics/DiagnosticDescriptors.cs) e em
+# https://mapperly.riok.app/docs/configuration/analyzer-diagnostics/
+# -----------------------------------------------------------------------------
+[*.cs]
+# RMG012 — "Source member was not found for target member": destino sem origem. Warning -> ERRO.
+# (equivale ao unmappedTargetPolicy = ReportingPolicy.ERROR do MapStruct)
+dotnet_diagnostic.RMG012.severity = error
+
+# RMG020 — "Source member is not mapped to any target member": origem não usada (ex.: internalCode).
+# Já fica de fora com RequiredMappingStrategy.Target nos [Mapper]; aqui só deixamos explícito.
+dotnet_diagnostic.RMG020.severity = none
+
+# RMG037/RMG038 — valor de enum sem par no outro enum. Warning -> ERRO (enum novo sem [MapEnumValue] quebra o build).
+dotnet_diagnostic.RMG037.severity = error
+dotnet_diagnostic.RMG038.severity = error
+
+# Para referência (já são ERRO por padrão, nada a configurar):
+#   RMG013 — o destino não tem construtor com argumentos mapeáveis (ex.: parâmetro novo num record posicional).
+#   RMG023 — membro "required" do destino sem origem.

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- TargetFramework (net10.0), Nullable e ImplicitUsings vêm do Directory.Build.props. -->
+  <PropertyGroup>
+    <RootNamespace>Lkd.Mapeamento.Api</RootNamespace>
+    <AssemblyName>Lkd.Mapeamento.Api</AssemblyName>
+
+    <!--
+      Peça 5: grava em disco o código que os source generators produziram (o Mapperly inclusive), para você LER.
+      Fica em obj/<Configuration>/net10.0/generated/Riok.Mapperly/Riok.Mapperly.MapperGenerator/*.g.cs
+      (ex.: ProductMapper.g.cs, ProductPatchMapper.g.cs). Não muda nada no build: o compilador usa a versão em memória.
+    -->
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Sem Version: a versão vem do Directory.Packages.props (CPM). -->
+    <PackageReference Include="MongoDB.Driver" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" />
+
+    <!--
+      Mapperly: o gerador roda no COMPILADOR. Os atributos ([Mapper], [MapProperty]...) têm [Conditional] e somem do IL,
+      então nada do Mapperly precisa ir para o runtime: ExcludeAssets="runtime" tira a dll da saída e
+      PrivateAssets="all" não deixa o pacote "vazar" para quem referencia este projeto (os testes).
+      (Recomendação da documentação oficial: https://mapperly.riok.app/docs/getting-started/installation/)
+    -->
+    <PackageReference Include="Riok.Mapperly" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>
