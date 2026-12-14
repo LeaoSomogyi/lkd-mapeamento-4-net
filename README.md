@@ -876,8 +876,8 @@ método `IQueryable` gerado, e o `AssertConfigurationIsValid()` vira o `.editorc
 A pergunta do público: **"o AutoMapper consome mais RAM?"**. A comparação justa é **no mesmo app, no mesmo runtime**:
 a seção 12 mede RSS (ocioso e depois da carga), heap, bytes e nanossegundos por mapeamento com os dois. Os primeiros
 números (smoke do CI, **modo AutoMapper**, 1000 iterações do showcase): **RSS 111 MiB, heap 5 MiB, 424 B/op,
-~2,2 µs/op**. Os do Mapperly, e os dois lado a lado com carga, saem do k6:
-_(preenchido após a validação local)_.
+~2,2 µs/op**. Os do k6 (mediana das rodadas 2 a 5, com carga): **Mapperly** 86 MiB ocioso, 173 MiB depois da carga, 312 B e 90 ns por
+mapeamento; **AutoMapper** 89 MiB, 186 MiB, 424 B e 332 ns. Tabelas completas na seção 14.
 
 ## 12. Consumo de RAM: AutoMapper x Mapperly no mesmo app
 
@@ -969,10 +969,9 @@ Smoke do CI (Revisão 2, **modo AutoMapper**, `mapping-cost?iterations=1000`, co
 | Mapper | RSS | Heap usado | Bytes por mapeamento | Tempo por mapeamento |
 |---|---|---|---|---|
 | AutoMapper 16.3 | 111 MiB | 5 MiB | 424 B/op | ~2,2 µs/op (2168,2 ns) |
-| Mapperly 4.3 (padrão) | _(preenchido após a validação local)_ | _(preenchido após a validação local)_ | _(preenchido após a validação local)_ | _(preenchido após a validação local)_ |
+| Mapperly 4.3 (padrão) | 108 MiB (smoke do CI) | n/d | 312 B/op | ~0,8 µs/op |
 
-Os números das rodadas do k6 (ocioso, depois da carga, `iterations=100000`) para os dois modos:
-_(preenchido após a validação local)_
+Os números das rodadas do k6 (ocioso, depois da carga, `iterations=100000`, mediana das rodadas 2 a 5) para os dois modos estão na tabela da [seção 14](#14-performance-k6): Mapperly 86 MiB ocioso, 173 MiB depois da carga, 312 B e 90 ns por mapeamento; AutoMapper 89 MiB, 186 MiB, 424 B e 332 ns.
 
 ## 13. Testes
 
@@ -1036,7 +1035,29 @@ então o container precisa de internet.
 
 ### Resultados
 
-_(preenchido após a validação local)_
+| Configuração | req/s | p50 | p95 | p99 | req/s (mín–máx) | p99 (mín–máx) |
+|---|---|---|---|---|---|---|
+| ASP.NET Core 10 + Mapperly | 13.681 | 2,5 ms | 7,6 ms | 38,2 ms | 13.250–13.861 | 34,5–39,2 ms |
+| ASP.NET Core 10 + AutoMapper | 13.408 | 2,5 ms | 7,4 ms | 40,4 ms | 13.058–13.609 | 39,9–45,1 ms |
+
+| Configuração | RSS ocioso | RSS depois da carga | pico de RSS | heap usado depois | bytes por mapeamento | ns por mapeamento |
+|---|---|---|---|---|---|---|
+| ASP.NET Core 10 + Mapperly | 86 MiB | 173 MiB | 180 MiB | 22 MiB | 312 B | 90 ns |
+| ASP.NET Core 10 + AutoMapper | 89 MiB | 186 MiB | 188 MiB | 25 MiB | 424 B | 332 ns |
+
+**Frio x quente** (frio = mediana das rodadas 2 a 5; quente = 2ª execução do k6 no mesmo container, uma medição só):
+
+| Configuração | req/s frio | req/s quente | Variação |
+|---|---|---|---|
+| ASP.NET Core 10 + Mapperly | 13.681 | 17.532 | +28% |
+| ASP.NET Core 10 + AutoMapper | 13.408 | 14.960 | +12% |
+
+Mapperly x AutoMapper no **mesmo app** (mesmo runtime, mesmo GC): o AutoMapper aloca 424 B por mapeamento contra 312 B
+(+36%), leva 332 ns contra 90 ns (~3,7x), e no app inteiro isso foi +3 MiB de RSS ocioso, +13 MiB depois da carga e ~2%
+menos req/s. Diferença real, mas pequena perto do que o runtime pesa. Startup de ambas: `Server GC True`, 768 MiB de heap
+disponível, e o `/health` e o log confirmando `mapper mapperly` / `mapper automapper`.
+
+_Medido em 14/12/2026, Apple M5 (macOS 27.2.1), Docker 29.9.3 (VM de 10 CPUs e 7,7 GiB; cada app limitado a 2 CPUs e 1 GB), k6 v2.4.0, MongoDB 8. Mediana das rodadas 2 a 5 (a rodada 1 é warmup), cinco rodadas por configuração com a ordem alternada e `docker compose down -v` entre elas. Summaries em [`posts/04-mapeamento/perf/results`](https://github.com/LeaoSomogyi/lkd-java-vs-net-posts/tree/main/posts/04-mapeamento/perf/results) do repo central._
 
 ## 15. Estrutura de pastas
 
