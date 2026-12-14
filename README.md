@@ -720,8 +720,17 @@ jq '.metrics | with_entries(select(.key | startswith("mem_") or startswith("mapp
   números entram como contexto, sem vencedor.
 - **Configuração de memória dos runtimes** (não mexemos, é conteúdo): com `mem_limit: 1g`, o .NET 10 usa **Server GC**
   no ASP.NET Core e, desde o .NET 9, o **DATAS** (adaptação dinâmica do tamanho do heap), ligado por padrão, que reduz o
-  RSS do Server GC. A JVM 25 é *container-aware* e usa `MaxRAMPercentage=25` (heap máximo ~256 MB). Cada app loga no
-  startup o que decidiu: aqui, `GC.GetGCMemoryInfo().TotalAvailableMemoryBytes` e `GCSettings.IsServerGC`.
+  RSS do Server GC. A JVM 25 é *container-aware* e, sem configuração, usaria `MaxRAMPercentage=25` (~256 MB); o
+  Dockerfile do repo Java sobe para 75% (~742 MiB). Cada app loga no startup o que decidiu. No CI (`cpus: "2"`,
+  `mem_limit: 1g`):
+
+  ```text
+  .NET: Memória: heap máximo disponível 768 MiB (TotalAvailableMemoryBytes), Server GC True, modo de latência Interactive, mapper automapper
+  Java: Memory: max heap = 778502144 bytes (742 MiB), GC = [Copy, MarkSweepCompact], availableProcessors = 2
+  ```
+
+  O .NET sobe com Server GC mesmo com 2 CPUs; a JVM, com 1 GB de limite, não se considera "máquina servidor" e cai no
+  **SerialGC** (uma thread de coleta), não no G1. Diferença de runtime, não de mapper, mas pesa na comparação de RAM e de latência.
 
 ### Duas pegadinhas de RAM com AutoMapper
 
